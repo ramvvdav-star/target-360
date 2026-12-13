@@ -1,21 +1,13 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { ResilientImage } from '../components/BrandMark.tsx';
-import { apiRequest } from '../lib/api.ts';
 import { useInstitute } from '../context/InstituteContext.tsx';
-import type { CmsPage } from '../types/institute.ts';
+import { STATIC_ABOUT_PAGE } from '../data/staticPortalData.ts';
 
 export function AboutPage() {
   const { data } = useInstitute();
-  const [cmsPage, setCmsPage] = useState<CmsPage | null>(null);
-
-  useEffect(() => {
-    void apiRequest<CmsPage>('/api/public/pages/about')
-      .then(setCmsPage)
-      .catch(() => {});
-  }, []);
+  const cmsPage = STATIC_ABOUT_PAGE;
 
   const albums = data?.gallery || [];
 

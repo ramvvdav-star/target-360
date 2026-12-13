@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
-import { apiRequest } from '../lib/api.ts';
 import { useInstitute } from '../context/InstituteContext.tsx';
+import { saveLocalEnquiry } from '../data/staticPortalData.ts';
 
 export function AdmissionForm({
   defaultCourse = '',
@@ -32,21 +32,28 @@ export function AdmissionForm({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    const trimmedName = studentName.trim();
+    const trimmedPhone = phone.trim();
+    const trimmedEmail = email.trim();
+
+    if (!trimmedName || trimmedPhone.length < 7 || !trimmedEmail.includes('@')) {
+      setError('Please provide a valid name, phone number, and email address.');
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const res = await apiRequest<{ referenceCode: string }>('/api/public/enquiries', {
-        method: 'POST',
-        body: JSON.stringify({
-          studentName,
-          parentName,
-          phone,
-          email,
-          courseInterested,
-          currentClass,
-          preferredBatch,
-          message,
-          source,
-        }),
+      const res = saveLocalEnquiry({
+        studentName: trimmedName,
+        parentName: parentName.trim(),
+        phone: trimmedPhone,
+        email: trimmedEmail,
+        courseInterested,
+        currentClass,
+        preferredBatch,
+        message: message.trim(),
+        source,
       });
       setReferenceCode(res.referenceCode);
       setStudentName('');
@@ -54,8 +61,6 @@ export function AdmissionForm({
       setPhone('');
       setEmail('');
       setMessage('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to submit enquiry.');
     } finally {
       setSubmitting(false);
     }

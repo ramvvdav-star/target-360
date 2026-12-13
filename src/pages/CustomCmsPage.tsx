@@ -1,45 +1,21 @@
-import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { ResilientImage } from '../components/BrandMark.tsx';
-import { apiRequest } from '../lib/api.ts';
-import type { CmsPage } from '../types/institute.ts';
+import { STATIC_CMS_PAGES } from '../data/staticPortalData.ts';
 
 export function CustomCmsPage() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
   const isPreview = searchParams.get('preview') === '1';
 
-  const [page, setPage] = useState<CmsPage | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const page = slug ? STATIC_CMS_PAGES[slug] || null : null;
 
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
-    void apiRequest<CmsPage>(`/api/public/pages/${slug}${isPreview ? '?preview=1' : ''}`)
-      .then(setPage)
-      .catch((err) => setError(err instanceof Error ? err.message : 'Page not found'))
-      .finally(() => setLoading(false));
-  }, [slug, isPreview]);
-
-  if (loading) {
-    return (
-      <PublicLayout pageTitle="Loading">
-        <div className="max-w-5xl mx-auto px-4 py-20 space-y-4">
-          <div className="h-12 w-2/3 bg-slate-200 rounded animate-pulse" />
-          <div className="h-48 bg-slate-200 rounded animate-pulse" />
-        </div>
-      </PublicLayout>
-    );
-  }
-
-  if (error || !page) {
+  if (!page) {
     return (
       <PublicLayout pageTitle="Page Not Found">
         <div className="max-w-3xl mx-auto px-4 py-24 text-center space-y-4">
           <h1 className="font-display text-3xl font-bold text-slate-950">Page Not Available</h1>
-          <p className="text-slate-600">{error || 'This page does not exist or is currently unpublished.'}</p>
+          <p className="text-slate-600">This page does not exist or is currently unpublished.</p>
           <Link to="/" className="inline-flex px-5 py-2.5 rounded-lg bg-blue-700 text-white text-sm font-semibold">
             Return Home
           </Link>

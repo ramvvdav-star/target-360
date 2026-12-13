@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { useInstitute } from '../context/InstituteContext.tsx';
 import { BrandMark } from './BrandMark.tsx';
-import { apiRequest } from '../lib/api.ts';
 
 function isExternalUrl(url: string): boolean {
   return /^https?:\/\//i.test(url);
@@ -53,10 +52,6 @@ export function PublicLayout({
     setCoursesMenuOpen(false);
     setResourcesMenuOpen(false);
     window.scrollTo(0, 0);
-    void apiRequest('/api/public/track', {
-      method: 'POST',
-      body: JSON.stringify({ path: location.pathname }),
-    }).catch(() => {});
   }, [location.pathname]);
 
   useEffect(() => {

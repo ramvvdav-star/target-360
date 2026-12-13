@@ -21,7 +21,7 @@ import {
   CreditCard,
   Library,
 } from 'lucide-react';
-import { apiRequest, getAuthToken, setAuthToken } from '../../lib/api.ts';
+import { apiRequest, setAuthToken } from '../../lib/api.ts';
 import { useInstitute } from '../../context/InstituteContext.tsx';
 import { BrandMark } from '../../components/BrandMark.tsx';
 import type { AuthUser } from '../../types/institute.ts';
@@ -59,8 +59,8 @@ export function AdminDashboard() {
   const [authStatus, setAuthStatus] = useState<{
     needsBootstrap: boolean;
     passcodeConfigured: boolean;
-  } | null>(null);
-  const [checkingAuth, setCheckingAuth] = useState(true);
+  } | null>({ needsBootstrap: false, passcodeConfigured: false });
+  const [checkingAuth] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTabKey>('overview');
   const [overview, setOverview] = useState<OverviewPayload | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -84,26 +84,6 @@ export function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    async function init() {
-      try {
-        const status = await apiRequest<{ needsBootstrap: boolean; passcodeConfigured: boolean }>('/api/auth/status');
-        setAuthStatus(status);
-        if (getAuthToken()) {
-          const me = await apiRequest<{ user: AuthUser }>('/api/auth/me');
-          if (me.user.roleKey !== 'student') {
-            setUser(me.user);
-          }
-        }
-      } catch {
-        setAuthToken(null);
-      } finally {
-        setCheckingAuth(false);
-      }
-    }
-    void init();
-  }, []);
-
-  useEffect(() => {
     if (user) {
       void loadOverview();
     }
@@ -121,8 +101,8 @@ export function AdminDashboard() {
       setAuthToken(res.token);
       setUser(res.user);
       setAuthStatus({ needsBootstrap: false, passcodeConfigured: false });
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Unable to claim Super Admin account.');
+    } catch {
+      setAuthError('Admin Console requires a connected backend server. Use the public site or Student Portal preview in frontend-only mode.');
     } finally {
       setAuthSubmitting(false);
     }
@@ -139,8 +119,8 @@ export function AdminDashboard() {
       });
       setAuthToken(res.token);
       setUser(res.user);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Sign-in failed.');
+    } catch {
+      setAuthError('Admin Console requires a connected backend server. In frontend-only mode, browse the public website and Student Portal preview.');
     } finally {
       setAuthSubmitting(false);
     }

@@ -1,95 +1,27 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogOut, BookOpen, Bell, CreditCard, Award, FileText } from 'lucide-react';
-import { apiRequest, getAuthToken, setAuthToken } from '../lib/api.ts';
 import { BrandMark } from '../components/BrandMark.tsx';
 import { useInstitute } from '../context/InstituteContext.tsx';
-import type { AttendanceEventRecord, AuthUser, ExamResultRecord, NoticeItem } from '../types/institute.ts';
-
-interface StudentDashboardPayload {
-  student: {
-    id: string;
-    studentCode: string;
-    fullName: string;
-    email: string;
-    phone: string;
-    parentName: string;
-    parentPhone: string;
-    courseTitle: string | null;
-    courseDuration: string | null;
-    batchName: string | null;
-    batchSchedule: string | null;
-    rfidCardUid: string | null;
-    ntaPulseExternalId: string | null;
-    enrollmentStatus: string;
-  };
-  attendance: AttendanceEventRecord[];
-  examResults: ExamResultRecord[];
-  notices: NoticeItem[];
-  readiness: {
-    rfidConfigured: boolean;
-    ntaPulseConfigured: boolean;
-  };
-}
+import { getStudentPreviewPayload, type StudentPreviewPayload } from '../data/staticPortalData.ts';
 
 export function StudentPortalPage() {
   const { data: publicData } = useInstitute();
-  const [payload, setPayload] = useState<StudentDashboardPayload | null>(null);
+  const [payload, setPayload] = useState<StudentPreviewPayload | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
 
-  async function fetchDashboard() {
-    try {
-      const dash = await apiRequest<StudentDashboardPayload>('/api/student/dashboard');
-      setPayload(dash);
-    } catch {
-      setPayload(null);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (getAuthToken()) {
-      void fetchDashboard();
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  async function handleLogin(e: React.FormEvent) {
+  function handleLogin(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      const res = await apiRequest<{ token: string; user: AuthUser }>('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password, portal: 'student' }),
-      });
-      setAuthToken(res.token);
-      await fetchDashboard();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in.');
-    } finally {
-      setSubmitting(false);
-    }
+    setPayload(getStudentPreviewPayload(email.trim() || undefined));
   }
 
-  async function handleLogout() {
-    await apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
-    setAuthToken(null);
+  function handleQuickPreview() {
+    setPayload(getStudentPreviewPayload());
+  }
+
+  function handleLogout() {
     setPayload(null);
-  }
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-600">
-        Loading Student Portal...
-      </div>
-    );
   }
 
   if (!payload) {
@@ -98,35 +30,27 @@ export function StudentPortalPage() {
         <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-8 space-y-6 shadow-2xl">
           <div className="space-y-2">
             <BrandMark name={publicData?.settings.instituteName} logoUrl={publicData?.settings.logoUrl} darkText />
-            <h1 className="font-display text-2xl font-bold text-slate-950 pt-2">Student Portal Sign In</h1>
+            <h1 className="font-display text-2xl font-bold text-slate-950 pt-2">Student Portal Preview</h1>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Access your enrolled batch schedule, official notices, RFID campus attendance logs, and Target 360 NTA Pulse examination results.
+              Explore the enrolled student dashboard layout including batch timetable, official notices, RFID attendance view, and Target 360 NTA Pulse scorecards.
             </p>
           </div>
 
-          {error && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
-              {error}
-            </div>
-          )}
-
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Registered Student Email</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Student Email (Preview)</label>
               <input
                 type="email"
-                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@example.com"
+                placeholder="student@target360institute.example"
                 className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Portal Password</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Portal Passcode</label>
               <input
                 type="password"
-                required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -135,16 +59,19 @@ export function StudentPortalPage() {
             </div>
             <button
               type="submit"
-              disabled={submitting}
-              className="w-full py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold"
+              className="w-full py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors"
             >
-              {submitting ? 'Signing in...' : 'Sign In'}
+              Open Student Dashboard
             </button>
           </form>
 
-          <p className="text-xs text-slate-500">
-            Student portal credentials are issued upon admission enrollment by the Academic Desk.
-          </p>
+          <button
+            type="button"
+            onClick={handleQuickPreview}
+            className="w-full py-2.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-semibold transition-colors"
+          >
+            Launch Instant Portal Preview
+          </button>
 
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <Link to="/" className="hover:text-slate-900 font-medium">Public Website</Link>
