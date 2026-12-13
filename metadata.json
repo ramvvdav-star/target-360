@@ -1,0 +1,8 @@
+{
+  "name": "Target 360 Institute",
+  "description": "Official institutional portal, admission CRM, and academic management CMS for Target 360 Institute — JEE & NEET preparation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
